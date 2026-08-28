@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Authenticating...</title>
+  <style>body{background:#111;color:#fff;margin:0;display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;}</style>
+</head>
+<body>
+  <p>Authenticating, redirecting back...</p>
+  <script>
+    // 1. 从 URL Hash 或 Query 中提取 Google 返回的 id_token 和 state
+    const hashStr = window.location.hash.startsWith('#') ? window.location.hash.substring(1) : window.location.hash;
+    const hashParams = new URLSearchParams(hashStr);
+    const searchParams = new URLSearchParams(window.location.search);
+
+    const idToken = hashParams.get('id_token') || searchParams.get('id_token');
+    const stateStr = hashParams.get('state') || searchParams.get('state');
+
+    let returnUrl = 'http://localhost:3000';
+    if (stateStr) {
+      try {
+        const parsed = JSON.parse(decodeURIComponent(stateStr));
+        if (parsed.returnUrl) returnUrl = parsed.returnUrl;
+      } catch (e) {
+        console.error('Failed to parse state:', e);
+      }
+    }
+
+    if (idToken) {
+      // 方案 A：如果是通过弹窗打开的，用 postMessage 发回主系统并自动关闭当前弹窗
+      if (window.opener) {
+        window.opener.postMessage({
+          type: 'GOOGLE_AUTH_CREDENTIAL',
+          id_token: idToken
+        }, '*');
+        setTimeout(() => {
+          window.close();
+        }, 100);
+      } else {
+        // 方案 B：如果是整页跳转打开的，跳回主系统并带上 id_token
+        const target = new URL(returnUrl);
+        target.searchParams.set('id_token', idToken);
+        window.location.replace(target.toString());
+      }
+    } else {
+      const error = hashParams.get('error') || searchParams.get('error');
+      document.body.innerHTML = `<p style="color:#ef4444">Authentication Error: ${error || 'No token received'}</p>`;
+    }
+  </script>
+</body>
+</html>

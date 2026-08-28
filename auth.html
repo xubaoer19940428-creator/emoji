@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Redirecting to Google...</title>
+  <style>body{background:#111;color:#fff;margin:0;display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;}</style>
+</head>
+<body>
+  <p>Redirecting to Google Sign-In...</p>
+  <script>
+    // 1. 获取基础参数
+    const DEFAULT_CLIENT_ID = "889412580117-dlenv26d2pa7rb1fcuabr18hpmst006i.apps.googleusercontent.com";
+    const urlParams = new URLSearchParams(window.location.search);
+    const clientId = urlParams.get('client_id') || DEFAULT_CLIENT_ID;
+    const returnUrl = urlParams.get('redirect_url') || urlParams.get('source_url') || 'http://localhost:3000';
+
+    // 2. 回调地址为同域下的 callback.html
+    const redirectUri = window.location.origin + '/callback.html';
+    const state = encodeURIComponent(JSON.stringify({ returnUrl }));
+    const nonce = Math.random().toString(36).substring(2);
+
+    // 3. 构造 Google 官方 OAuth 2.0 授权 URL (Implicit flow: 直接返回 id_token)
+    const googleAuthUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+    googleAuthUrl.searchParams.set('client_id', clientId);
+    googleAuthUrl.searchParams.set('redirect_uri', redirectUri);
+    googleAuthUrl.searchParams.set('response_type', 'token id_token');
+    googleAuthUrl.searchParams.set('scope', 'openid email profile');
+    googleAuthUrl.searchParams.set('state', state);
+    googleAuthUrl.searchParams.set('nonce', nonce);
+    googleAuthUrl.searchParams.set('prompt', 'select_account');
+
+    // 4. 0毫秒无感瞬间直跳 Google 登录页
+    window.location.replace(googleAuthUrl.toString());
+  </script>
+</body>
+</html>
